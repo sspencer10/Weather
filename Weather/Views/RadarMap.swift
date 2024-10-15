@@ -118,7 +118,7 @@ struct RadarMap: View {
                                     latit = coordinate?.latitude ?? 0.0
                                     longi = coordinate?.longitude ?? 0.0
                                     //print("touched location: \(locStr)")
-                                    showingPopover = true
+                                    //showingPopover = true
                                     
                                     
                                 }
@@ -152,10 +152,8 @@ struct RadarMap: View {
                                     }
                                 }
                             
-                                .sheet(isPresented: $showingPopover) {
-                                    LocationWeather(updateCenter: MyWidgetCenter(), nums: nums())
-                                    
-                                }
+
+                            
                             
                         }
                         if showPicker {
@@ -172,7 +170,7 @@ struct RadarMap: View {
                                 .pickerStyle(MenuPickerStyle())
                                 .tint(.green)
                                 .padding(.bottom, 10)
-                                .onChange(of: color) {x, y in
+                                .onChange(of: color) {
                                     UserDefaults.standard.set(color, forKey: "radarColor")
                                 }
                                 
@@ -389,6 +387,9 @@ struct RadarMap: View {
                 })
                 
             }
+            .onDisappear {
+                UserDefaults.standard.set(false, forKey: "radarSheet")
+            }
             .presentationDetents([.large])
             .presentationDragIndicator(.visible)
             
@@ -432,26 +433,67 @@ struct RadarMapView: UIViewRepresentable {
     @Binding var touchMap: Bool
     
     
+    
     func makeUIView(context: Context) -> MKMapView {
-        
         mapView.delegate = context.coordinator
         
-        // Create and configure the long press gesture recognizer
-        let longPressRecognizer = UILongPressGestureRecognizer(target: mapView.delegate, action: #selector(Coordinator.handleLongPress(_:)))
-        longPressRecognizer.minimumPressDuration = 0.6
-        mapView.addGestureRecognizer(longPressRecognizer)
-        var location = CLLocationCoordinate2D(latitude: LocationManager.shared.location?.coordinate.latitude ?? 42.1673839, longitude: LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)
-        if (touchMap) {
-            location = CLLocationCoordinate2D(latitude: RadarMap(touchMap: touchMap).latit, longitude: RadarMap(touchMap: true).longi)
+        let interaction = UIContextMenuInteraction(delegate: context.coordinator)
+        mapView.addInteraction(interaction)
+
+        var location = CLLocationCoordinate2D(
+            latitude: LocationManager.shared.location?.coordinate.latitude ?? 42.1673839,
+            longitude: LocationManager.shared.location?.coordinate.longitude ?? -92.0156213
+        )
+        if touchMap {
+            location = CLLocationCoordinate2D(
+                latitude: RadarMap(touchMap: touchMap).latit,
+                longitude: RadarMap(touchMap: true).longi
+            )
+        } else {
+            location = getSavedCoordinate() ?? CLLocationCoordinate2D(latitude: 42.1673839, longitude: -92.0156213)
         }
         
+        if UserDefaults.standard.string(forKey: "savedForMap") != "" {
+            if let coordinate = convertStringToCLLocationCoordinate2D(UserDefaults.standard.string(forKey: "savedForMap") ?? "waterloo, ia") {
+                location = coordinate
+                print("location: \(UserDefaults.standard.string(forKey: "savedForMap") ?? "cedar falls, ia")")
+                print("converted location:\(location)")
+                UserDefaults.standard.set("", forKey: "savedForMap")
+            }
+        }
+
         let span = MKCoordinateSpan(latitudeDelta: 4.317626953125, longitudeDelta: 4.317626953125)
         let coordinateRegion = MKCoordinateRegion(center: location, span: span)
         mapView.setRegion(coordinateRegion, animated: true)
-        
+
         mapView.mapType = self.mapStyle
-        
+
         return mapView
+    }
+    
+
+    func convertStringToCLLocationCoordinate2D(_ coordinateString: String) -> CLLocationCoordinate2D? {
+        let components = coordinateString.split(separator: ",")
+        
+        // Ensure we have both latitude and longitude components
+        guard components.count == 2,
+              let latitude = Double(components[0].trimmingCharacters(in: .whitespaces)),
+              let longitude = Double(components[1].trimmingCharacters(in: .whitespaces)) else {
+            return nil
+        }
+        
+        // Return the CLLocationCoordinate2D object
+        return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+    }
+    
+    func getSavedCoordinate() -> CLLocationCoordinate2D? {
+        let defaults = UserDefaults.standard
+        if let coordinateDict = defaults.dictionary(forKey: "savedCoordinate") as? [String: Double],
+           let latitude = coordinateDict["latitude"],
+           let longitude = coordinateDict["longitude"] {
+            return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+        }
+        return nil
     }
     
     func createMapThumbnail() {
@@ -501,6 +543,30 @@ struct RadarMapView: UIViewRepresentable {
         }
         
         mapView.isZoomEnabled = zoom
+    }
+    
+    func showContextMenu(at coordinate: CLLocationCoordinate2D) {
+        let alertController = UIAlertController(title: "Context Menu",
+                                                message: "Location: \(coordinate.latitude), \(coordinate.longitude)",
+                                                preferredStyle: .actionSheet)
+        
+        alertController.addAction(UIAlertAction(title: "Option 1", style: .default))
+        alertController.addAction(UIAlertAction(title: "Option 2", style: .default))
+        alertController.addAction(UIAlertAction(title: "Cancel", style: .cancel))
+        
+        // Get the top-most view controller to present the alert
+        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+           let rootVC = windowScene.windows.first?.rootViewController {
+            
+            // Ensure no other view is being presented before presenting the alert
+            if rootVC.presentedViewController == nil {
+                rootVC.present(alertController, animated: true)
+            } else {
+                rootVC.dismiss(animated: true) {
+                    rootVC.present(alertController, animated: true)
+                }
+            }
+        }
     }
 }
 

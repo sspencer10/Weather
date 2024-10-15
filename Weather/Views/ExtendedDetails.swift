@@ -8,13 +8,14 @@ struct ExtendedDetailView: View {
     @State var days: [ForecastDay] = []
     @State var selectedDay: Day?
     @State var show: Bool = false
+    @State var location: String
 
-
+    init(location: String) {
+        self.location = location
+    }
 
     var body: some View {
-        //ZStack {
 
-        
             NavigationView {
                 ZStack {
 
@@ -32,7 +33,7 @@ struct ExtendedDetailView: View {
                     } else {
                         ProgressView()
                             .onAppear {
-                                wvm.getDaily(filter: 5, location: "current", completion: { x in
+                                wvm.getDaily(filter: 5, location: location, completion: { x in
                                     days = x
                                     show = true
                                 })
@@ -53,10 +54,7 @@ struct FiveDayDetailRowView: View {
     @State var dayNight: String?
     @State var isDay: Int = 1
     @State var precip: Double = 0.0
-    let gradient = Gradient(colors: [.green, .yellow, .red])
-
-
-
+    let gradient = Gradient(colors: [.blue, .green, .yellow, .orange, .red])
     //let day: Day
     let forecastday: ForecastDay
     
@@ -73,7 +71,7 @@ struct FiveDayDetailRowView: View {
                 
                 Rectangle()
                     .frame(height: 2)
-                    .foregroundColor(Color.black.opacity(0.1))
+                    .foregroundColor(Color.white.opacity(0.1))
                     .padding(-5)
                 HStack {
                     
@@ -112,8 +110,6 @@ struct FiveDayDetailRowView: View {
                 Text("\(forecastday.astro.sunset)")
             
             }
-            
-                
                 VStack {
                     Text(" ")
                     HStack {
@@ -121,21 +117,14 @@ struct FiveDayDetailRowView: View {
                             .bold()
                         Text("\(precChance(rain: Double(forecastday.day.daily_chance_of_rain), snow: Double(forecastday.day.daily_chance_of_snow)), specifier: "%.0f")%")
                     }
-                
-                
-                
-                
-                
             }
-
-            
         }
         .cardBackground()
             .padding(.top, 0)
             .padding(.bottom, 2)
             .padding(.leading)
             .padding(.trailing)
-        .navigationTitle("5 day forecast")
+        .navigationTitle("Five day forecast")
     }
     func precChance(rain: Double, snow: Double) -> Double {
         var percent: Double = 0
@@ -153,6 +142,6 @@ struct FiveDayDetailRowView: View {
 
 struct ExtendedDetailView_Previews: PreviewProvider {
     static var previews: some View {
-        ExtendedDetailView()
+        ExtendedDetailView(location: "Miami, FL")
     }
 }

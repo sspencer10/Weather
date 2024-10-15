@@ -8,7 +8,6 @@ class WeatherViewModel: ObservableObject {
     var locationManager = LocationManager()
     
     @Published var weather: WeatherResponse?
-    
     @Published var day: Int = 1
     @Published var count: Int = 0
     @Published var alert: Bool = false
@@ -19,15 +18,16 @@ class WeatherViewModel: ObservableObject {
     @Published var thumbnailImage: UIImage? = nil
     @Published var time: String = ""
     @Published var precChane: String = ""
-    @Published var uv: Int = 0
+    @Published var uv: Double = 0
     @Published var alertData: AlertsResponse?
-    
+    var loc: String?
+    @AppStorage("gps_location", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var gps_location: String = "42.1673839, -92.0156213"
     @AppStorage("alert", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var alert_s: Bool = false
-    @AppStorage("uv", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var uv_s: Int = 0
+    @AppStorage("uv", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var uv_s: Double = 0
     @AppStorage("code", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var code: Int = 0
     @AppStorage("widgetUpdates", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var widgetUpdates: Int = 0
     @AppStorage("precChance", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var precChance_s: String = ""
-    @AppStorage("location_name", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var location_name_s: String = "Des Moines"
+    @AppStorage("location_name", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var location_name_s: String = "mount auburn, ia"
     @AppStorage("isDay", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var isDay_s: String = "day_sky"
     @AppStorage("current_f", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var current_f_s: Double = 68.0
     @AppStorage("feels_like", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var feels_like_s: Double = 69.0
@@ -39,9 +39,8 @@ class WeatherViewModel: ObservableObject {
     @AppStorage("imageData", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var imageData_s: Data = UIImage(named: "defaultIcon")!.pngData() ?? Data()
     @AppStorage("locStr2", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var locStr2_s: String?
     @AppStorage("last_update", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var last_update_s: String?
-    
     @AppStorage("gps_location", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var gps_location_s: String = ""
-    @AppStorage("locStr", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var locStr: String = "Vinton, IA"
+    @AppStorage("locStr", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var locStr: String = ""
     @AppStorage("last_update", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var last_update: String = ""
     @AppStorage("data", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var allData: String = ""
     @AppStorage("currentLocation", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var currentLocation: String = ""
@@ -50,22 +49,26 @@ class WeatherViewModel: ObservableObject {
     @AppStorage("alertCount", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var alertCount: Int = 0
     @AppStorage("summary", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var summary_s: String = ""
     @AppStorage("daynight", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var daynight: String = "day"
-
-
+    var userDefaults = UserDefaultsManager()
+    var timezone: String = ""
 
     private var cancellables = Set<AnyCancellable>()
 
-    func fetchWeather(filter: Int, location: String, completion: @escaping (WeatherResponse) -> Void) {
+    func fetchWeather(caller: String, filter: Int, location: String, completion: @escaping (WeatherResponse) -> Void) {
+        print("fetchWeather: \(caller)")
         DispatchQueue.main.async {
             self.showFirstView = true
             //print("refreshing")
         }
         //print("fetchWeather")
         var urlString = ""
+        print("location: \(location)")
         if (location == "current") {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+        } else if (location == "") {
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(gps_location)&days=5"
         } else {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(locStr)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(location)&days=5"
         }
         print(urlString)
         guard let url = URL(string: urlString) else { return }
@@ -76,7 +79,9 @@ class WeatherViewModel: ObservableObject {
                 do {
                     
                     let decodedData = try JSONDecoder().decode(WeatherResponse.self, from: data)
+                    UserDefaults.standard.set(decodedData.location.tz_id, forKey: "timezone")
                     DispatchQueue.main.async {
+                        self.loc = location
                         self.currentLocation = "\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)"
                         self.showFirstView = true
                         self.weather = decodedData
@@ -117,7 +122,7 @@ class WeatherViewModel: ObservableObject {
                         let df = DateFormatter()
                         df.dateFormat = "hh:mm"
                         self.last_update = df.string(from: Date())
-                        
+                        /*
                         if (decodedData.alerts?.alert?.count ?? 0 > 0) {
                             self.alert = true
                             self.alert_s = true
@@ -125,8 +130,8 @@ class WeatherViewModel: ObservableObject {
                             self.alert = false
                             self.alert_s = false
                         }
-
-                        let iconUrl = "http:\(decodedData.current.condition.icon)"
+                        */
+                        let iconUrl = "https:\(decodedData.current.condition.icon)"
                         //print("icon: \(iconUrl)")
                         if let url = URL(string: iconUrl) {
                             URLSession.shared.dataTask(with: url) { data, response, error in
@@ -158,11 +163,13 @@ class WeatherViewModel: ObservableObject {
                         
                         var urlString = ""
                         if (location == "current") {
-                            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+                            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+                        } else if (location == "") {
+                            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(self.gps_location)&days=5"
                         } else {
-                            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(self.locStr)&days=5"
+                            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(location)&days=5"
                         }
-                        //print(urlString)
+                        print(urlString)
                         guard let url = URL(string: urlString) else { return }
                         URLSession.shared.dataTaskPublisher(for: url)
                             .map { $0.data }
@@ -177,16 +184,15 @@ class WeatherViewModel: ObservableObject {
                                 case .failure(let error):
                                     print("Error fetching data: \(error)")
                                 }
-                            }, receiveValue: { [weak self] response in
+                            }, receiveValue: { response in
+                                let tz = response.location.tz_id
                                 let allHours = response.forecast.forecastday.flatMap { $0.hour }
+                                let timeZone = TimeZone(identifier: tz)
                                 if (filter == 5) {
-                                    self?.forecast = self?.filterNext5Hours(from: allHours)
-                                    
+                                    self.forecast = self.filterNext5Hours(from: allHours, in: (timeZone!))
                                 } else {
-                                    self?.forecast = self?.filterNext24Hours(from: allHours)
-                                    
+                                    self.forecast = self.filterNext24Hours(from: allHours, in: (timeZone!))
                                 }
-                                
                             })
                             .store(in: &self.cancellables)
                         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
@@ -207,11 +213,12 @@ class WeatherViewModel: ObservableObject {
     func getHourly(filter: Int, location: String, completion: @escaping ([Hour]) -> Void) {
         var urlString = ""
         if (location == "current") {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+        } else if (location == "") {
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(gps_location)&days=5"
         } else {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(locStr)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(location)&days=5"
         }
-        //print(urlString)
         guard let url = URL(string: urlString) else { return }
         URLSession.shared.dataTaskPublisher(for: url)
             .map { $0.data }
@@ -226,15 +233,17 @@ class WeatherViewModel: ObservableObject {
                 case .failure(let error):
                     print("Error fetching data: \(error)")
                 }
-            }, receiveValue: { [weak self] response in
+            }, receiveValue: { response in
+                let tz = response.location.tz_id
                 let allHours = response.forecast.forecastday.flatMap { $0.hour }
+                let timeZone = TimeZone(identifier: tz)
                 if (filter == 5) {
-                    self?.forecast = self?.filterNext5Hours(from: allHours)
-                    completion(self?.forecast ?? [])
+                    self.forecast = self.filterNext5Hours(from: allHours, in: (timeZone!))
+                    completion(self.forecast ?? [])
 
                 } else {
-                    self?.forecast = self?.filterNext24Hours(from: allHours)
-                    completion(self?.forecast ?? [])
+                    self.forecast = self.filterNext24Hours(from: allHours, in: (timeZone!))
+                    completion(self.forecast ?? [])
 
                 }
                 
@@ -246,11 +255,13 @@ class WeatherViewModel: ObservableObject {
     func getDaily(filter: Int, location: String, completion: @escaping ([ForecastDay]) -> Void) {
         var urlString = ""
         if (location == "current") {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(LocationManager.shared.location?.coordinate.latitude ?? 42.1673839), \(LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)&days=5"
+        } else if (location == "") {
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(gps_location)&days=5"
         } else {
-            urlString = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(locStr)&days=5"
+            urlString = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(location)&days=5"
         }
-        //print(urlString)
+        print("get daily url: \(urlString)")
         guard let url = URL(string: urlString) else { return }
         URLSession.shared.dataTaskPublisher(for: url)
             .map { $0.data }
@@ -273,33 +284,53 @@ class WeatherViewModel: ObservableObject {
             
     }
     
-    private func filterNext24Hours(from hours: [Hour]) -> [Hour] {
+    private func filterNext24Hours(from hours: [Hour], in timeZone: TimeZone) -> [Hour] {
         let currentDate = Date()
-        let calendar = Calendar.current
-        
+
+        // Create a calendar with the specified timezone
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+
+        // Convert currentDate to the current timezone
+        let currentHourInTimeZone = calendar.component(.hour, from: currentDate)
+
         // Filter hours starting from the next closest hour
         if let firstHourIndex = hours.firstIndex(where: {
-            calendar.compare(currentDate, to: $0.date ?? Date(), toGranularity: .hour) == .orderedAscending
+            if let hourDate = $0.date {
+                let hourInTimeZone = calendar.component(.hour, from: hourDate)
+                return hourInTimeZone > currentHourInTimeZone
+            }
+            return false
         }) {
             let endIndex = Swift.min(firstHourIndex + 24, hours.count)
             return Array(hours[firstHourIndex..<endIndex])
         }
-        
+
         return []
     }
     
-    private func filterNext5Hours(from hours: [Hour]) -> [Hour] {
+    private func filterNext5Hours(from hours: [Hour], in timeZone: TimeZone) -> [Hour] {
         let currentDate = Date()
-        let calendar = Calendar.current
         
+        // Create a calendar with the specified timezone
+        var calendar = Calendar.current
+        calendar.timeZone = timeZone
+
+        // Convert currentDate to the current timezone
+        let currentHourInTimeZone = calendar.component(.hour, from: currentDate)
+
         // Filter hours starting from the next closest hour
         if let firstHourIndex = hours.firstIndex(where: {
-            calendar.compare(currentDate, to: $0.date ?? Date(), toGranularity: .hour) == .orderedAscending
+            if let hourDate = $0.date {
+                let hourInTimeZone = calendar.component(.hour, from: hourDate)
+                return hourInTimeZone > currentHourInTimeZone
+            }
+            return false
         }) {
             let endIndex = Swift.min(firstHourIndex + 5, hours.count)
             return Array(hours[firstHourIndex..<endIndex])
         }
-        
+
         return []
     }
     
@@ -334,6 +365,7 @@ class WeatherViewModel: ObservableObject {
         }
      }
     
+    /*
     func refreshNow(completion: @escaping (String) -> Void) {
         DispatchQueue.main.async {
             //self.showFirstView = true
@@ -347,12 +379,12 @@ class WeatherViewModel: ObservableObject {
             })
         }
     }
-    
+    */
     
     func fetchData(completion: @escaping (WeatherResponse) -> Void) {
         gps_location_s = locationManager.locationString
         // Example using URLSession to fetch data from an API
-        let urlStr = "http://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(gps_location_s)&days=5"
+        let urlStr = "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=no&q=\(gps_location)&days=5"
         guard let url = URL(string: urlStr) else { return }
         
         let task = URLSession.shared.dataTask(with: url) { data, response, error in
@@ -486,8 +518,8 @@ class WeatherViewModel: ObservableObject {
                         let decodedData = try JSONDecoder().decode(AlertsResponse.self, from: data)
                         DispatchQueue.main.async {
                             self.alertData = decodedData
-                            self.alertCount = decodedData.alerts.count
-                            if decodedData.alerts.count > 0 {
+                            self.alertCount = decodedData.alerts?.count ?? 0
+                            if decodedData.alerts?.count ?? 0 > 0 {
                                 print("schedule notification")
 
                                 
@@ -546,24 +578,7 @@ class WeatherViewModel: ObservableObject {
     }
     
 }
-import UserNotifications
 
-func scheduleLocalNotification() {
-    let content = UNMutableNotificationContent()
-    content.title = "Open Specific View"
-    content.body = "Tap to open the details."
-    content.sound = .default
-    content.userInfo = ["view": "specificSheet"]  // Custom data to identify the view
-
-    let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 5, repeats: false)
-    
-    let request = UNNotificationRequest(identifier: "TestNotification", content: content, trigger: trigger)
-    UNUserNotificationCenter.current().add(request) { error in
-        if let error = error {
-            print("Error adding notification: \(error)")
-        }
-    }
-}
     
  
 

@@ -27,6 +27,14 @@ struct SmallEntryView: View {
                 }
                 Text("Feels Like \(entry.feelsLike, specifier: "%.0f")°")
                     .font(.system(size: 10))
+                HStack {
+                    Text("Currently in \(entry.location)")
+                        .font(.system(size: 10))
+                        .foregroundColor(.white)
+                    Image(systemName: "location")
+                        .font(.system(size: 8))
+                        .foregroundColor(.white)
+                }
             }
             .foregroundColor(.white)
         }

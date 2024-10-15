@@ -29,35 +29,12 @@ struct AlertView: View {
             if showFirstView {
                 ProgressView()
                     .onAppear {
-                        viewModel.fetchWeather(filter: 5, location: "current", completion: { weather in
+                        viewModel.fetchWeather(caller: "AlertView", filter: 5, location: "current", completion: { weather in
                             weatherJson = weather
                             showFirstView = false
                         })
                     }
-            } else {
-                VStack {
-                    // Safely unwrap optional alert data
-                    if let alert = weatherJson?.alerts?.alert?.first {
-                        Text(alert.event)
-                            .font(.system(size: 28))
-                            .foregroundColor(.red)
-                        
-                        Text(" ")
-                        Text(alert.desc)
-                    } else {
-                        Text("No Alerts Available")
-                            .font(.system(size: 20))
-                            .foregroundColor(.gray)
-                    }
-                    
-                    Toggle(isOn: $isChecked) {
-                        Text("Check this box to acknowledge the warning")
-                    }
-                    .toggleStyle(CheckboxToggleStyle())
-                    .padding()
-                }
-                .padding()
-            }
+            } 
         }
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)

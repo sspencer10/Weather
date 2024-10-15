@@ -14,7 +14,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any], fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void) {
         // Log the receipt of the notification
-        print("Silent notification received: \(userInfo)")
+        print("notification received: \(userInfo)")
         
         // Optionally log to a remote server for tracking
         logSilentNotification(userInfo: userInfo)
@@ -36,7 +36,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     
     func fetchDataInBackground(completion: @escaping (UIBackgroundFetchResult) -> Void) {
         // Perform your background data fetch here
-        WeatherViewModel().fetchWeather(filter: 5, location: "current", completion: { data in
+        WeatherViewModel().fetchWeather(caller: "fetchDataInBackground", filter: 5, location: UserDefaultsManager().selectedLocation, completion: { data in
             self.logBackgroundTask(userInfo: data.current.temp_f)
             // After fetching, log the success or failure
             WidgetCenter.shared.reloadAllTimelines()

@@ -353,7 +353,7 @@ struct LocationWeather: View {
                             .sheet(isPresented: $hourlySheet) {
                                 ZStack {
                                     Color("bg").edgesIgnoringSafeArea(.all)
-                                    TouchedHourlyForecastViewSheet()
+                                    TouchedHourlyForecastViewSheet(location: "current")
                                 }
                                 
                             }

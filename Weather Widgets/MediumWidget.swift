@@ -4,7 +4,7 @@ import WidgetKit
 struct MediumEntryView: View {
     @AppStorage("warningAck", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var warningAck: Bool = false
     @State var alertSheet: Bool = false
-    let gradient = Gradient(colors: [.green, .yellow, .red])
+    let gradient = Gradient(colors: [.blue, .green, .yellow, .orange, .red])
     var entry: Provider.Entry
 
     var body: some View {
@@ -78,6 +78,9 @@ struct MediumEntryView: View {
                 // Use entry date for the updated time
                 Text("\(entry.location) updated at \(entry.date, style: .time)")
                     .font(.system(size: 10))
+                    .foregroundColor(.white)
+                Image(systemName: "location")
+                    .font(.system(size: 7))
                     .foregroundColor(.white)
             }
             .padding(.bottom, 15)

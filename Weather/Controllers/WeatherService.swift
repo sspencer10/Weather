@@ -12,9 +12,10 @@ class WeatherService2: ObservableObject {
     
     func fetchHourlyForecast() {
         guard let url = URL(string: "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(locationManager.gps_location)&days=2") else {
+            print("Invalid URL.")
             return
         }
-        //print("hourly url\(url)")
+        
         URLSession.shared.dataTaskPublisher(for: url)
             .map { $0.data }
             .decode(type: WeatherResponse.self, decoder: JSONDecoder())
@@ -22,9 +23,28 @@ class WeatherService2: ObservableObject {
             .sink(receiveCompletion: { completion in
                 switch completion {
                 case .finished:
-                    break
+                    print("Data fetching completed successfully.")
                 case .failure(let error):
-                    print("Error fetching data: \(error)")
+                    // Handle and print detailed error messages
+                    if let urlError = error as? URLError {
+                        print("Network error: \(urlError)")
+                        switch urlError.code {
+                        case .notConnectedToInternet:
+                            print("No internet connection.")
+                        case .timedOut:
+                            print("The request timed out.")
+                        case .cannotFindHost:
+                            print("Cannot find the server.")
+                        case .cannotConnectToHost:
+                            print("Cannot connect to the server.")
+                        default:
+                            print("Other URL error: \(urlError.localizedDescription)")
+                        }
+                    } else if let decodingError = error as? DecodingError {
+                        print("Decoding error: \(decodingError.localizedDescription)")
+                    } else {
+                        print("Unknown error: \(error.localizedDescription)")
+                    }
                 }
             }, receiveValue: { [weak self] response in
                 let allHours = response.forecast.forecastday.flatMap { $0.hour }
@@ -36,9 +56,10 @@ class WeatherService2: ObservableObject {
     
     func fetchHourlyForecast2() {
         guard let url = URL(string: "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(RadarMap(touchMap: false).locStr)&days=2") else {
+            print("Invalid URL.")
             return
         }
-        //print("hourly url\(url)")
+        
         URLSession.shared.dataTaskPublisher(for: url)
             .map { $0.data }
             .decode(type: WeatherResponse.self, decoder: JSONDecoder())
@@ -46,9 +67,28 @@ class WeatherService2: ObservableObject {
             .sink(receiveCompletion: { completion in
                 switch completion {
                 case .finished:
-                    break
+                    print("Data fetching completed successfully.")
                 case .failure(let error):
-                    print("Error fetching data: \(error)")
+                    // Handle and print detailed error messages
+                    if let urlError = error as? URLError {
+                        print("Network error: \(urlError)")
+                        switch urlError.code {
+                        case .notConnectedToInternet:
+                            print("No internet connection.")
+                        case .timedOut:
+                            print("The request timed out.")
+                        case .cannotFindHost:
+                            print("Cannot find the server.")
+                        case .cannotConnectToHost:
+                            print("Cannot connect to the server.")
+                        default:
+                            print("Other URL error: \(urlError.localizedDescription)")
+                        }
+                    } else if let decodingError = error as? DecodingError {
+                        print("Decoding error: \(decodingError.localizedDescription)")
+                    } else {
+                        print("Unknown error: \(error.localizedDescription)")
+                    }
                 }
             }, receiveValue: { [weak self] response in
                 let allHours = response.forecast.forecastday.flatMap { $0.hour }
@@ -59,9 +99,10 @@ class WeatherService2: ObservableObject {
     
     func fetchHourlyForecast5Hours() {
         guard let url = URL(string: "https://api.weatherapi.com/v1/forecast.json?key=5aa6d70b54f7455fb2f141924241508&alerts=yes&q=\(locationManager.gps_location)&days=2") else {
+            print("Invalid URL.")
             return
         }
-        //print("hourly 5 url: \(url)")
+        
         URLSession.shared.dataTaskPublisher(for: url)
             .map { $0.data }
             .decode(type: WeatherResponse.self, decoder: JSONDecoder())
@@ -69,9 +110,28 @@ class WeatherService2: ObservableObject {
             .sink(receiveCompletion: { completion in
                 switch completion {
                 case .finished:
-                    break
+                    print("Data fetching completed successfully.")
                 case .failure(let error):
-                    print("Error fetching data: \(error)")
+                    // Handle and print detailed error messages
+                    if let urlError = error as? URLError {
+                        print("Network error: \(urlError)")
+                        switch urlError.code {
+                        case .notConnectedToInternet:
+                            print("No internet connection.")
+                        case .timedOut:
+                            print("The request timed out.")
+                        case .cannotFindHost:
+                            print("Cannot find the server.")
+                        case .cannotConnectToHost:
+                            print("Cannot connect to the server.")
+                        default:
+                            print("Other URL error: \(urlError.localizedDescription)")
+                        }
+                    } else if let decodingError = error as? DecodingError {
+                        print("Decoding error: \(decodingError.localizedDescription)")
+                    } else {
+                        print("Unknown error: \(error.localizedDescription)")
+                    }
                 }
             }, receiveValue: { [weak self] response in
                 let allHours = response.forecast.forecastday.flatMap { $0.hour }

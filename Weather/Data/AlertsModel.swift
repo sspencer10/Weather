@@ -7,7 +7,7 @@
 
 import Foundation
 struct AlertsResponse: Codable {
-    let alerts: [WeatherAlert]
+    let alerts: [WeatherAlert]?
 }
 
 struct WeatherAlert: Codable, Identifiable {

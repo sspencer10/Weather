@@ -18,11 +18,11 @@ class LocationManager: NSObject, ObservableObject, CLLocationManagerDelegate {
     @Published var locationString: String = "42.1673839, -92.0156213"
     @Published var showFirst:Bool = true
     //@Published var location: CLLocationCoordinate2D = CLLocationCoordinate2D(latitude: 42.1673839, longitude: -92.0156213)
-    @AppStorage("gps_location", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var gps_location: String = ""
+    @AppStorage("gps_location", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var gps_location: String = "42.1673839, -92.0156213"
     @AppStorage("latitude", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var latitude: Double = 0.0
     @AppStorage("longitude", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var longitude: Double = 0.0
 
-    var locationNew: CLLocationCoordinate2D?
+    @Published var locationNew: CLLocationCoordinate2D?
     var bg: Bool = false
     private let interval: TimeInterval = 5 * 60 // 5 minutes in seconds
     private let lastRunKey = "updateTimer"

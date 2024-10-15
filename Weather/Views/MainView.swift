@@ -1,3 +1,4 @@
+/*
 import SwiftUI
 import MapKit
 
@@ -33,11 +34,7 @@ struct MainView: View {
                     .tabItem {
                         Label("Weather", systemImage: "sun.max.circle")
                     }
-             
-               
-           
 
-              
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
         }
@@ -76,3 +73,4 @@ struct MainView: View {
     }
 }
 
+*/

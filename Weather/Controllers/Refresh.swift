@@ -14,6 +14,7 @@ struct Refresh {
     @ObservedObject var rvm: RadarViewModel
     @ObservedObject var viewModel: WeatherViewModel
     @State var thumbnailImage: UIImage? = nil
+    @StateObject var userDefaultsManager = UserDefaultsManager()
     var updateCenter = MyWidgetCenter()
     private let interval: TimeInterval = 5 * 60 // 5 minutes in seconds
     
@@ -35,7 +36,7 @@ struct Refresh {
         let _: [CachingTileOverlay] = RadarViewModel.shared.loadTileOverlaysFromUserDefaults() ?? []
         let _: Int = RadarViewModel.shared.loadTileOverlaysFromUserDefaults()?.count ?? 1
         let time = rvm.latest_time_storage
-        createMapThumbnailWithOverlay(time: time, mapView: mapView) { image in
+        createMapThumbnailWithOverlay(location: userDefaultsManager.selectedLocation, time: time, mapView: mapView) { image in
             thumbnailImage = image
         }
         WidgetCenter.shared.reloadAllTimelines()
@@ -49,12 +50,12 @@ struct Refresh {
             //print("refresh")
             _ = rvm.getTimesURL()
             WidgetCenter.shared.reloadAllTimelines()
-            WeatherViewModel().fetchWeather(filter: 5, location: "current", completion: { _ in })
+            //WeatherViewModel().fetchWeather(filter: 5, location: userDefaultsManager.selectedLocation, completion: { _ in })
             //print(RadarViewModel().getOverlayUrls())
             let _: [CachingTileOverlay] = RadarViewModel.shared.loadTileOverlaysFromUserDefaults() ?? []
             let _: Int = RadarViewModel.shared.loadTileOverlaysFromUserDefaults()?.count ?? 1
             let time = rvm.latest_time_storage
-            createMapThumbnailWithOverlay(time: time, mapView: mapView) { image in
+            createMapThumbnailWithOverlay(location: userDefaultsManager.selectedLocation, time: time, mapView: mapView) { image in
                 thumbnailImage = image
             }
         }

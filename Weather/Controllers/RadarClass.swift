@@ -16,7 +16,7 @@ class RadarClass: ObservableObject {
 
     var apiKey = "5aa6d70b54f7455fb2f141924241508"
     
-    @AppStorage("locStr", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var locStr: String = "Des Moines, IA"
+    @AppStorage("locStr", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var locStr: String = ""
     @AppStorage("isDay", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var isDay: String = ""
     @AppStorage("current_icon", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var current_icon: String = ""
     @AppStorage("imageData", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var imageData: Data = Data()
@@ -25,9 +25,9 @@ class RadarClass: ObservableObject {
     
     func fetchLocationWeather() {
         
-        //print("fetchLocationWeather")
+        print("fetchLocationWeather")
         let urlString = "https://api.weatherapi.com/v1/forecast.json?key=\(self.apiKey)&alerts=yes&q=\(locStr)&days=5"
-        //print(urlString)
+        print(urlString)
         guard let url = URL(string: urlString) else { return }
         
         URLSession.shared.dataTask(with: url) { data, response, error in
@@ -56,9 +56,9 @@ class RadarClass: ObservableObject {
                         } else {
                             self.isDay = "night_sky"
                         }
-                        if (decodedData.alerts?.alert?.count ?? 0 > 0) {
-                            self.alert = true
-                        }
+                       // if (decodedData.alerts?.alert?.count ?? 0 > 0) {
+                        //    self.alert = true
+                        //}
                         self.icon = self.weather2?.current.condition.icon ?? ""
                         self.show = false
 

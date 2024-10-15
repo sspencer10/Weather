@@ -4,14 +4,14 @@ struct WeatherResponse: Codable {
     let location: Location
     let current: CurrentWeather
     let forecast: Forecast
-    let alerts: Alerts?
+    //let alerts: Alerts?
 
     static var placeholder: WeatherResponse {
         return WeatherResponse(
             location: Location.placeholder,
             current: CurrentWeather.placeholder,
-            forecast: Forecast.placeholder,
-            alerts: Alerts.placeholder
+            forecast: Forecast.placeholder
+            //alerts: Alerts.placeholder
         )
     }
 }
@@ -21,13 +21,15 @@ struct Location: Codable {
     let region: String
     let country: String
     let localtime: String
+    let tz_id: String
 
     static var placeholder: Location {
         return Location(
             name: "San Francisco",
             region: "California",
             country: "USA",
-            localtime: "2024-08-24 10:00"
+            localtime: "2024-08-24 10:00",
+            tz_id: "America/Los_Angeles"
         )
     }
 }
@@ -38,7 +40,7 @@ struct CurrentWeather: Codable {
     let wind_dir: String
     let wind_mph: Double
     let gust_mph: Double
-    let uv: Int
+    let uv: Double
     let dewpoint_f: Double
     let humidity: Double
     let feelslike_f: Double
@@ -113,7 +115,7 @@ struct Day: Codable, Identifiable {
     let condition: DayCondition
     let daily_chance_of_rain: Int
     let daily_chance_of_snow: Int
-    let uv: Int
+    let uv: Double
 
     static var placeholder: Day {
         return Day(
@@ -236,7 +238,7 @@ struct Astro: Codable {
         )
     }
 }
-
+/*
 struct Alerts: Codable {
     let alert: [Alert]?
 
@@ -283,3 +285,4 @@ struct Alert: Codable, Identifiable {
         )
     }
 }
+*/

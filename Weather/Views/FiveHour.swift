@@ -2,26 +2,31 @@ import SwiftUI
 
 struct HourlyForecastFiveView: View {
     @StateObject private var weatherService = WeatherViewModel()
+    @State var location: String
 
-    init() {
-
+    init(location: String) {
+        self.location = location
     }
 
     var body: some View {
-
-        if weatherService.showView {
-            HStack {
-                ForEach(weatherService.forecast ?? []) { hour in
-                    HourRowView2(viewModel: WeatherViewModel(), hour: hour).frame(width: 60)
+        VStack {
+            if weatherService.showView {
+                HStack {
+                    ForEach(weatherService.forecast ?? []) { hour in
+                        HourRowView2(viewModel: WeatherViewModel(), location: location, hour: hour).frame(width: 60)
+                    }
+                    
                 }
-
+                
+            } else {
+                ProgressView()
+                    .onAppear {
+                        weatherService.getHourly(filter: 5, location: location, completion: { _ in })
+                    }
             }
-
-        } else {
-            ProgressView()
-                .onAppear {
-                    weatherService.getHourly(filter: 5, location: "current", completion: { _ in })
-                }
+        }
+        .onChange(of: UserDefaultsManager().selectedLocation) {
+            location = UserDefaultsManager().selectedLocation
         }
         }
     
@@ -72,6 +77,7 @@ func formattedHour2(from dateString: String) -> String {
 struct HourRowView2: View {
     @ObservedObject var viewModel: WeatherViewModel
     @State var isHidden = true
+    @State var location: String?
 
     let hour: Hour
     
@@ -111,7 +117,7 @@ struct HourRowView2: View {
 
 struct HourlyForecastView1_Previews: PreviewProvider {
     static var previews: some View {
-        HourlyForecastFiveView()
+        HourlyForecastFiveView(location: "current")
     }
 }
 

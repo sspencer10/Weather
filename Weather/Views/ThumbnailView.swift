@@ -4,12 +4,17 @@ import SwiftUI
 struct MyThumbnailView: View {
     @State private var thumbnailImage: UIImage? = nil
     @StateObject var rvm = RadarViewModel()
+    @StateObject var userDefaults = UserDefaultsManager()
+
     @State var width: CGFloat = 0.00 // this variable stores the width we want to get
     @State var show: Bool = false
+    @State var location: String
     @AppStorage("selectedColorScheme", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var selectedColorScheme: Int = 7
-
-
     private var mapView = MKMapView()
+    
+    init(location: String) {
+        self.location = location
+    }
 
     var body: some View {
         VStack {
@@ -36,32 +41,90 @@ struct MyThumbnailView: View {
                     Text("Loading thumbnail...")
                         .frame(width: 325, height: 325)
                         .background(Color.gray.opacity(0.2))
+                        .onAppear {
+                            var locationString: String = ""
+                            rvm.getLatestTime(color: 7, completion: { x in
+                                // Call the function to create the thumbnail with overlay
+                                getCoordinates(of: userDefaults.selectedLocation) { coordinate, error in
+                                    locationString = coordinate
+                                    createMapThumbnailWithOverlay(location: locationString, time: x, mapView: mapView) { image in
+                                        thumbnailImage = image
+                                        show = true
+                                    }
+                                }
+                            })
+                        }
                 }
                 
-                .onAppear {
-                    rvm.getOverlayUrls(color: 7, completion: { x in
-                        let time = rvm.latest_time
-                        print("time: \(time)")
+                /*.onAppear {
+                    rvm.getLatestTime(color: 7, completion: { x in
                         // Call the function to create the thumbnail with overlay
-                        createMapThumbnailWithOverlay(time: time, mapView: mapView) { image in
+                        createMapThumbnailWithOverlay(location: userDefaults.selectedLocation, time: x, mapView: mapView) { image in
                             thumbnailImage = image
                             show = true
                         }
                     })
-                }
+                }*/
             }
         }
     }
 }
+
+
+
+func getCoordinates(of address: String, completion: @escaping (String, Error?) -> Void) {
+    let geocoder = CLGeocoder()
+    
+    geocoder.geocodeAddressString(address) { (placemarks, error) in
+        if let error = error {
+            completion("", error)  // Return error if something goes wrong
+            return
+        }
+        
+        if let placemark = placemarks?.first,
+           let location = placemark.location {
+            let latitude = String(format: "%.5f", location.coordinate.latitude)
+            let longitude = String(format: "%.5f", location.coordinate.longitude)
+            let coordinateString = "\(latitude), \(longitude)"
+            completion(coordinateString, nil)  // Return the coordinates as a String
+        } else {
+            // Handle case where no placemarks are found
+            completion("", NSError(domain: "GeocodingError", code: 1, userInfo: [NSLocalizedDescriptionKey: "No coordinates found"]))
+        }
+    }
+}
+
+func convertStringToCoordinate(_ coordinateString: String) -> CLLocationCoordinate2D? {
+    // Split the string into components based on the comma
+    let components = coordinateString.split(separator: ",")
+    
+    // Ensure we have exactly two components (latitude and longitude)
+    guard components.count == 2,
+          let latitude = Double(components[0].trimmingCharacters(in: .whitespaces)),
+          let longitude = Double(components[1].trimmingCharacters(in: .whitespaces)) else {
+        return nil
+    }
+    
+    // Return the CLLocationCoordinate2D object
+    return CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
+}
+
+func saveCoordinate(_ coordinate: CLLocationCoordinate2D) {
+    let defaults = UserDefaults.standard
+    let coordinateDict: [String: Double] = ["latitude": coordinate.latitude, "longitude": coordinate.longitude]
+    defaults.set(coordinateDict, forKey: "savedCoordinate")
+}
+
 // Function to create a map thumbnail with overlay
 
-func createMapThumbnailWithOverlay(time: Int, mapView: MKMapView, completion: @escaping (UIImage?) -> Void) {
+func createMapThumbnailWithOverlay(location: String, time: Int, mapView: MKMapView, completion: @escaping (UIImage?) -> Void) {
     @AppStorage("selectedColorScheme", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var selectedColorScheme: Int = 7
 
-    //set location to current
-    let location = CLLocationCoordinate2D(latitude: LocationManager.shared.location?.coordinate.latitude ?? 42.1673839, longitude: LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)
+    //set location to currentselectedLocation
+    guard let location2 = convertStringToCoordinate(location) else { return }
+    //let location = CLLocationCoordinate2D(latitude: LocationManager.shared.location?.coordinate.latitude ?? 42.1673839, longitude: LocationManager.shared.location?.coordinate.longitude ?? -92.0156213)
     let span = MKCoordinateSpan(latitudeDelta: 4.317626953125, longitudeDelta: 4.317626953125)
-    let coordinateRegion = MKCoordinateRegion(center: location, span: span)
+    let coordinateRegion = MKCoordinateRegion(center: location2, span: span)
     let options = MKMapSnapshotter.Options()
     options.region = coordinateRegion
     options.size = CGSize(width: 325, height: 325) // Adjust size as needed

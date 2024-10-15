@@ -116,6 +116,28 @@ class RadarViewModel: ObservableObject {
         return arrStr
     }
     
+    
+    func getLatestTime(color: Int, completion: @escaping (Int) -> Void) {
+        var arrStr:[Int] = []
+        guard let url = URL(string: "https://api.rainviewer.com/public/weather-maps.json") else { return }
+        let task = URLSession.shared.dataTask(with: url) { data, response, error in
+            guard let data = data, error == nil else {
+                print("ERROR")
+                return }
+            // Decode the JSON data into a TimeData instance
+            do {
+                let timeData = try JSONDecoder().decode(TimeData.self, from: data)
+                DispatchQueue.main.async {
+                    arrStr = timeData.radar.past.map { $0.time } + timeData.radar.nowcast.map { $0.time }
+                    completion(arrStr[12])
+                }
+            } catch {
+                print("Failed to decode JSON: \(error)")
+            }
+        }
+        task.resume()
+    }
+    
     func getOverlayUrls(color: Int, completion: @escaping ([CachingTileOverlay]) -> Void) {
         var count: Int = 0
         var arrStr:[Int] = []

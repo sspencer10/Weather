@@ -13,7 +13,7 @@ import MapKit
 struct ContentView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dismiss) var dismiss
-
+    @StateObject var userDefaults = UserDefaultsManager()
     @StateObject var viewModel = WeatherViewModel()
     @StateObject var lm = LocationManager()
     @State private var showSheet: Bool = false
@@ -29,18 +29,33 @@ struct ContentView: View {
     @State var isAlert2: Bool = false
     @State var height: CGFloat = 50.0
     @State var alerts: AlertsResponse? = nil
+    @State var openSavedLocations: Bool = false
     @State private var isSheetPresented = false
     @State private var viewToPresent: String? = nil
+    @State var locFromWidget: String = UserDefaults.standard.string(forKey: "locFromWidget") ?? ""
+    @State var locPermission: Bool = UserDefaults.standard.bool(forKey: "locationSetting")
     @State var show: Bool = false
     @State var days: [ForecastDay] = []
+    
+    @AppStorage("gps_location", store: UserDefaults(suiteName: "group.DBJQ6YJG82.com.rightdevllc.weather")) var gps_location: String = ""
+
+
+    @StateObject var wvm = WeatherViewModel()
+    @State var bgTime: Int = 0
+    @State var activeTime: Int = 0
+    @State var locationString: String = ""
+    @StateObject var day = DayClass()
+
+    @State var selectedLocation: String = UserDefaults.standard.string(forKey: "selectedLocation") ?? ""
     @State var extendedforecastsheet: Bool = false
     @State var xx: String = ""
     @State var isChecked: Bool = AlertView(updateCenter: MyWidgetCenter()).isChecked
     @ObservedObject var updateCenter = MyWidgetCenter()
-    let gradient = Gradient(colors: [.green, .yellow, .red])
+    let gradient = Gradient(colors: [.blue, .green, .yellow, .orange, .red])
     @State var isDay: Int = 1
-
     @State var permissions: Bool = false
+    @State var weather: WeatherResponse = WeatherResponse.placeholder
+    
     var body: some View {
         NavigationStack {
             ZStack {
@@ -55,42 +70,49 @@ struct ContentView: View {
                         .scaledToFill()
                         .edgesIgnoringSafeArea(.all)
                         .ignoresSafeArea(edges: .bottom) // Extend to the bottom
-
+                    
                 }
-                ScrollView {
-                    if !permissions {
-                        ProgressView()
-                            .controlSize(.large)
-                            .padding(.top, 250)
-                            .onAppear {
-                                lm.showPermissionView(completion: { x in
-                                    permissions = x
-                                })
-                            }
-                            .onChange(of:lm.permish) {
-                                permissions = lm.permish ?? true
-                            }
-                    } else {
-                        
-                        if viewModel.showFirstView {
-                            VStack {
-                                Spacer() // To push the content above up and leave space for the toolbar
-                                
-                                ProgressView()
-                                    .controlSize(.large)
-                                Text(" ")
-                                
-                            }
-                            .padding(.top, 250)
+                if (!UserDefaults.standard.bool(forKey: "weatherlySettings")) {
+                    SetupView()
+                } else {
+                    ScrollView {
+                        if !permissions {
+                            ProgressView()
+                                .controlSize(.large)
+                                .padding(.top, 250)
+                                .onAppear {
+                                    permissions = true
+                                }
                         } else {
-                            if let weather = viewModel.weather {
+                            
+                            if viewModel.showFirstView {
+                                VStack {
+                                    Spacer() // To push the content above up and leave space for the toolbar
+                                    
+                                    ProgressView()
+                                        .controlSize(.large)
+                                        .onAppear {
+                                            print("locPermission: \(locPermission)")
+                                            viewModel.fetchWeather(caller: "showFirst", filter: 5, location: selectedLocation, completion: { x in
+                                                weather = x
+                                            })
+                                            
+                                        }
+                                    Text(" ")
+                                    
+                                }
+                                .padding(.top, 250)
+                            } else {
+                                
                                 PullToRefresh(coordinateSpaceName: "pullToRefresh") {
                                     print("refresh")
                                     
                                     let a = Date().timeIntervalSince1970 - 5*60
                                     UserDefaults.standard.set(a, forKey: "updateTimer")
                                     updateCenter.reloadAllTimelines()
-                                    viewModel.fetchWeather(filter: 5, location: "current", completion: { _ in })
+                                    viewModel.fetchWeather(caller: "pulltorefresh", filter: 5, location: selectedLocation, completion: { x in
+                                        weather = x
+                                    })
                                 }
                                 ZStack {
                                     if isAlert {
@@ -126,7 +148,7 @@ struct ContentView: View {
                                             .sheet(isPresented: $alertSheet) {
                                                 ZStack {
                                                     Color("bg").edgesIgnoringSafeArea(.all)
-                                                    AlertsView()
+                                                    AlertsView().preferredColorScheme(.dark)
                                                 }
                                             }
                                     }
@@ -136,8 +158,9 @@ struct ContentView: View {
                                     Spacer() // To push the content above up and leave space for the toolbar
                                     
                                     HStack {
-                                        Text(weather.location.name)
-                                            .font(.system(size: 18))
+                                        Text(" Currently in \(weather.location.name)")
+                                            .font(.system(size: 19))
+                                            .bold()
                                     }
                                     
                                     VStack {
@@ -174,17 +197,17 @@ struct ContentView: View {
                                                             .frame(width: 50, height: 50)
                                                             .padding()
                                                             .padding(.trailing, 30)
-                                                            .onTapGesture(count: /*@START_MENU_TOKEN@*/1/*@END_MENU_TOKEN@*/, perform: {
+                                                            .onTapGesture(count: 1, perform: {
                                                                 alertSheet = true
                                                             })
                                                             .sheet(isPresented: $alertSheet) {
                                                                 ZStack {
                                                                     Color("bg").edgesIgnoringSafeArea(.all)
-                                                                    AlertsView()
+                                                                    AlertsView().preferredColorScheme(.dark)
                                                                 }
                                                             }
                                                     } else {
-                                                        Image("\(dayNight ?? "day")/\(viewModel.imageName(forCode: weather.current.condition.code) ?? "")")
+                                                        Image("\(dayNight ?? "day")/\(viewModel.imageName(forCode: weather.current.condition.code) ?? "113")")
                                                         
                                                             .resizable()
                                                             .aspectRatio(contentMode: .fill)
@@ -195,7 +218,7 @@ struct ContentView: View {
                                                             .sheet(isPresented: $alertSheet) {
                                                                 ZStack {
                                                                     Color("bg").edgesIgnoringSafeArea(.all)
-                                                                    AlertsView()
+                                                                    AlertsView().preferredColorScheme(.dark)
                                                                 }
                                                             }
                                                         
@@ -206,7 +229,7 @@ struct ContentView: View {
                                                     }
                                                 } else {
                                                     
-                                                    Image("\(dayNight ?? "day")/\(viewModel.imageName(forCode: weather.current.condition.code) ?? "")")
+                                                    Image("\(dayNight ?? "day")/\(viewModel.imageName(forCode: weather.current.condition.code) ?? "113")")
                                                         .resizable()
                                                         .aspectRatio(contentMode: .fill)
                                                         .frame(width: 122, height: 32)
@@ -383,7 +406,7 @@ struct ContentView: View {
                                     VStack {
                                         Spacer() // To push the content above up and leave space for the toolbar
                                         
-                                        HourlyForecastFiveView()
+                                        HourlyForecastFiveView(location: userDefaults.selectedLocation)
                                             .padding(.top, 10)
                                             .padding(.bottom, 10)
                                     }
@@ -394,13 +417,13 @@ struct ContentView: View {
                                 .padding(.bottom, 2)
                                 .padding(.leading)
                                 .padding(.trailing)
-                                .onTapGesture(count: /*@START_MENU_TOKEN@*/1/*@END_MENU_TOKEN@*/, perform: {
+                                .onTapGesture(count: 1, perform: {
                                     hourlySheet = true
                                 })
                                 .sheet(isPresented: $hourlySheet) {
                                     ZStack {
                                         Color("bg").edgesIgnoringSafeArea(.all)
-                                        HourlyForecastViewSheet()
+                                        HourlyForecastViewSheet(location: userDefaults.selectedLocation).preferredColorScheme(.dark)
                                     }
                                     
                                 }
@@ -424,16 +447,16 @@ struct ContentView: View {
                                     VStack {
                                         Spacer() // To push the content above up and leave space for the toolbar
                                         
-                                        MyThumbnailView()
+                                        MyThumbnailView(location: userDefaults.selectedLocation)
                                             .padding(.bottom, 15)
                                     }
                                     .onTapGesture(count: 1, perform: {
-                                        radarSheet = true
+                                        UserDefaults.standard.set(true, forKey: "radarSheet")
                                     })
                                     .sheet(isPresented: $radarSheet) {
                                         ZStack {
                                             Color("bg").edgesIgnoringSafeArea(.all)
-                                            RadarMap(touchMap: false)
+                                            RadarMap(touchMap: false).preferredColorScheme(.dark)
                                             //NotificationView()
                                         }
                                         
@@ -445,44 +468,27 @@ struct ContentView: View {
                                 .padding(.leading)
                                 .padding(.trailing)
                                 
+                                
                                 VStack {
-                                    Spacer() // To push the content above up and leave space for the toolbar
-                                    
+                                    Spacer()
                                     HStack {
                                         Text("Extended Forecast")
                                             .padding(.leading, 0)
                                             .foregroundColor(Color.white.opacity(0.3))
-                                        
                                         Spacer()
                                     }
-                                    
                                     Rectangle()
                                         .frame(height: 2)
                                         .foregroundColor(Color.black.opacity(0.1))
                                         .padding(-5)
                                     
-                                    if show {
-                                        HStack {
-                                            ForEach(days) { day in
-                                                FiveDayRowView(forecastday: day).frame(width: 60)
-                                            }
-                                            .padding(.bottom, 15)
-                                            
-                                        }
-                                    } else {
-                                        ProgressView()
-                                            .onAppear {
-                                                viewModel.getDaily(filter: 24, location: "current", completion: {x in
-                                                    days = x
-                                                    show = true
-                                                })
-                                            }
-                                    }
-                                    
+                                    Spacer()
+                                    FiveDayView(location: userDefaults.selectedLocation)
                                 }
+                                
                                 .cardBackground()
                                 .padding(.top, 0)
-                                .padding(.bottom, 40)
+                                .padding(.bottom, 80)
                                 .padding(.leading)
                                 .padding(.trailing)
                                 .onTapGesture(count: 1, perform: {
@@ -491,33 +497,26 @@ struct ContentView: View {
                                 .sheet(isPresented: $extendedforecastsheet) {
                                     ZStack {
                                         Color("bg").edgesIgnoringSafeArea(.all)
-                                        //RadarMap(touchMap: false)
-                                        ExtendedDetailView()
+                                        ExtendedDetailView(location: userDefaults.selectedLocation).preferredColorScheme(.dark)
                                     }
-                                    .preferredColorScheme(.dark)
-                                    
                                 }
-                                
-                                
-                                
-                                Spacer()
-                                Spacer()
-                                Spacer()
-                                // end of content
                             }
                         }
                     }
-                }
-                .foregroundColor(.white)
-                .coordinateSpace(name: "pullToRefresh")
-                .onChange(of: scenePhase) {
-                    if scenePhase == .background {
-                        lm.startTrackingSignificantLocation()
-                        let secondsStamp = Int(Date().timeIntervalSince1970)
-                        UserDefaults.standard.set(secondsStamp, forKey: "backgrounded")
-                    } else if scenePhase == .active {
-                        lm.startTrackingLocation()
-                        viewModel.fetchWeather(filter: 5, location: "current", completion: { x in
+                    
+                    .sheet(isPresented: $isSheetPresented) {
+                        if viewToPresent == "specificSheet" {
+                            AlertsView()
+                        }
+                    }
+                    .foregroundColor(.white)
+                    .coordinateSpace(name: "pullToRefresh")
+                    .onChange(of: userDefaults.selectedLocation) {
+                        print("onChange of selectedLocation")
+                        selectedLocation = userDefaults.selectedLocation
+                        print("locPermission: \(locPermission)")
+                        viewModel.fetchWeather(caller: "change of selectedLocation", filter: 5, location: selectedLocation, completion: { x in
+                            weather = x
                             xx = x.location.localtime
                             isDay = x.current.is_day
                             if isDay == 0 {
@@ -527,97 +526,258 @@ struct ContentView: View {
                             }
                             updateCenter.reloadAllTimelines()
                             lm.startTrackingLocation()
-                        })
-                        viewModel.getAlerts(completion: { x in
-                            if (x.alerts.count > 0) {
-                                isAlert = true
-                                height = 0
-                                alerts = x
-                            } else {
-                                height = 50
-                                isAlert = false
+                            if userDefaults.selectedLocation != UserDefaults.standard.string(forKey: "selectedLocation") {
+                                radarSheet = false
                             }
                         })
                     }
-                    else {
-                        LocationManager().manager.stopUpdatingLocation()
-                        LocationManager().manager.startMonitoringSignificantLocationChanges()
+                    
+                    .onChange(of: scenePhase) {
+                        if scenePhase == .background {
+                            lm.startTrackingSignificantLocation()
+                            let secondsStamp = Int(Date().timeIntervalSince1970)
+                            UserDefaults.standard.set(secondsStamp, forKey: "backgrounded")
+                        } else if scenePhase == .active {
+                            lm.startTrackingLocation()
+                            /*
+                            viewModel.fetchWeather(filter: 5, location: selectedLocation, completion: { x in
+                                weather = x
+                                xx = x.location.localtime
+                                isDay = x.current.is_day
+                                if isDay == 0 {
+                                    dayNight = "night"
+                                } else {
+                                    dayNight = "day"
+                                }
+                                updateCenter.reloadAllTimelines()
+                                lm.startTrackingLocation()
+                            })
+                             */
+                            viewModel.getAlerts(completion: { x in
+                                if (x.alerts?.count ?? 0  > 0) {
+                                    isAlert = true
+                                    height = 0
+                                    alerts = x
+                                } else {
+                                    height = 50
+                                    isAlert = false
+                                }
+                            })
+                        }
+                        else {
+                            LocationManager().manager.stopUpdatingLocation()
+                            LocationManager().manager.startMonitoringSignificantLocationChanges()
+                        }
+                        
+                    }
+                    .onReceive(NotificationCenter.default.publisher(for: Notification.Name("OpenSpecificView"))) { notification in
+                        if let view = notification.object as? String {
+                            viewToPresent = view
+                            isSheetPresented = true
+                        }
+                    }
+                    
+                    .navigationBarBackButtonHidden()
+                    .onChange(of: userDefaults.radarSheet) {
+                        print("onChange of radarSheet")
+
+                        radarSheet = userDefaults.radarSheet
+                    }
+                    .onChange(of: userDefaults.locFromWidget) {
+                        print("onChange of locFromWidget")
+
+                        locFromWidget = userDefaults.locFromWidget
+                        print("locFromWidget: \(locFromWidget)")
+                    }
+                    .onChange(of: userDefaults.locationSetting) {
+                        print("onChange of locationSetting")
+
+                        locPermission = userDefaults.locationSetting
+                        print("locPermission: \(locPermission)")
+                    }
+                    .onOpenURL { url in
+                        print("onOpenURL")
+                        if let components = URLComponents(url: url, resolvingAgainstBaseURL: true),
+                           let queryItems = components.queryItems,
+                           let locationItem = queryItems.first(where: { $0.name == "location" }),
+                           let location = locationItem.value {
+                            print("widget location: \(location)")
+                            print("locPermission: \(locPermission)")
+                            getCoordinate(of: location) { coordinate, error in
+                                if let error = error {
+                                    print("Error: \(error.localizedDescription)")
+                                    return
+                                }
+                                if let coordinate = coordinate {
+                                    saveCoordinate2(coordinate)
+                                    print("coordinate: \(coordinate)")
+                                    
+                                    getCoordinateString(of: location) { coordinate, error in
+                                        if let error = error {
+                                            print("Error: \(error.localizedDescription)")
+                                            return
+                                        }
+                                        
+                                            locationString = coordinate
+                                            UserDefaults.standard.set(locationString, forKey: "selectedLocation2")
+                                            print("locPermission: \(locPermission)")
+                                            print(UserDefaults.standard.string(forKey: "selectedLocation2") ?? "")
+                                            UserDefaults.standard.set(locationString, forKey: "selectedLocation")
+                                            UserDefaults.standard.set(UserDefaults.standard.string(forKey: locationString), forKey: "savedForMap")
+                                            viewModel.fetchWeather(caller: "openUrl", filter: 5, location: locationString, completion: { x in
+                                                weather = x
+                                                UserDefaults.standard.set("", forKey: "selectedLocation2")
+                                            })
+                                        
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    .onAppear {
+                        print("onAppear")
+                        locFromWidget = UserDefaults.standard.string(forKey: "selectedLocation2") ?? ""
+                        locPermission = userDefaults.locationSetting
+                        print("location permission: \(locPermission)")
+                        print("location from widget: \(locFromWidget)")
+                        if locPermission {
+                            if locFromWidget != "" {
+                                viewModel.fetchWeather(caller: "onAppear - from widget", filter: 5, location: locFromWidget, completion: { x in
+                                    weather = x
+                                    UserDefaults.standard.set(locFromWidget, forKey: "selectedLocation")
+                                    // reset from widget location
+                                    UserDefaults.standard.set("", forKey: "selectedLocation2")
+                                    radarSheet = userDefaults.radarSheet
+                                    updateCenter.reloadAllTimelines()
+                                    UserDefaults.standard.set(userDefaults.selectedLocation, forKey: "selectedLocation")
+                                    saveCoordinate(CLLocationCoordinate2D(latitude: lm.lat ?? 42.1673, longitude: lm.lon ?? -92.0156))
+                                })
+                                
+                            } else {
+                                UserDefaults.standard.set(gps_location, forKey: "selectedLocation")
+                                viewModel.fetchWeather(caller: "onAppear", filter: 5, location: gps_location, completion: { x in
+                                    weather = x
+                                    radarSheet = userDefaults.radarSheet
+                                    updateCenter.reloadAllTimelines()
+                                    saveCoordinate(CLLocationCoordinate2D(latitude: lm.lat ?? 42.1673, longitude: lm.lon ?? -92.0156))
+                                })
+                                
+                            }
+                            
+                            
+                        }
+                        
                     }
                     
                 }
-                .onReceive(NotificationCenter.default.publisher(for: Notification.Name("OpenSpecificView"))) { notification in
-                    if let view = notification.object as? String {
-                        viewToPresent = view
-                        isSheetPresented = true
-                    }
-                }
-                .sheet(isPresented: $isSheetPresented) {
-                    if viewToPresent == "specificSheet" {
-                        AlertsView()
-                    }
-                }
-                .navigationBarBackButtonHidden()
-                .onAppear {
-                    updateCenter.reloadAllTimelines()
-                    viewModel.fetchWeather(filter: 5, location: "current", completion: { _ in })
-                    //print(RadarViewModel().getOverlayUrls())
-                    let _: [CachingTileOverlay] = RadarViewModel.shared.loadTileOverlaysFromUserDefaults() ?? []
-                    let _: Int = RadarViewModel.shared.loadTileOverlaysFromUserDefaults()?.count ?? 1
-                    // RadarMapView(mapStyle: ContentView.mapStyles[selectedMapStyle], overlay: overlays[index - 1], coordinate: $coordinate, center: $center, zoom: $zoom, latest: $latest, previous: $previous, color: $color).createMapThumbnail()
-                }
                 
                 ZStack(alignment: .bottom)  {
-                                               // Background with blur and semi-transparent effect
-                                               Color.clear
-                                                   .background(.clear) // Use system material blur
-                                                   .ignoresSafeArea(edges: .bottom) // Extend to the bottom
-                                               VStack {
-                                                   Text(" ")
-                                                   HStack {
-                                                       Button(action: {
-                                                           print("First button tapped")
-                                                           radarSheet = true
-                                                       }) {
-                                                           Image(systemName: "map")
-                                                               .font(.system(size: 18))
-                                                               .foregroundColor(.white)
-                                                       }
-                                                       .padding(.horizontal)
-                                                       Spacer()
-                                                       Button(action: {
-                                                           // Perform your action here
-                                                          // dismiss() // Dismiss the view
-
-                                                           // Trigger navigation after action
-                                                           navigateToMainView = true
-                                                           dismiss()
-                                                       }) {
-                                                           Image(systemName: "gear")
-                                                               .font(.system(size: 18))
-                                                               .foregroundColor(.white)
-                                                       }
-                                                       .padding()
-                                                       .sheet(isPresented: $navigateToMainView) {
-                                                           ZStack {
-                                                               Color("bg").edgesIgnoringSafeArea(.all)
-                                                               SetupView()
-                                                           }
-                                                       }
-                                                       
-                                                       .padding(.horizontal)
-                                                   }
-                                                   .padding(.horizontal)
-                                                   Text(" ")
-                                               }
-                                               .frame(maxWidth: .infinity, maxHeight: 60) // Up to 300 points height
-
-                                               .background(Color("darkblue").opacity(tbop()))
-                                           }
-                                       }
-                                   
-                           
-                       }
+                    // Background with blur and semi-transparent effect
+                    Color.clear
+                        .background(.clear) // Use system material blur
+                        .ignoresSafeArea(edges: .bottom) // Extend to the bottom
+                    VStack {
+                        HStack {
+                            Button(action: {
+                                openSavedLocations = true
+                                dismiss()
+                            }) {
+                                Image(systemName: "location")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(.white)
+                            }
+                            .padding()
+                            .sheet(isPresented: $openSavedLocations) {
+                                ZStack {
+                                    Color("bg").edgesIgnoringSafeArea(.all)
+                                    SavedLocations().preferredColorScheme(.dark)
+                                }
+                            }
+                            .padding(.horizontal)
+                            Spacer()
+                            Button(action: {
+                                navigateToMainView = true
+                                dismiss()
+                            }) {
+                                Image(systemName: "gear")
+                                    .font(.system(size: 20))
+                                    .foregroundColor(.white)
+                            }
+                            .padding()
+                            .sheet(isPresented: $navigateToMainView) {
+                                ZStack {
+                                    Color("bg").edgesIgnoringSafeArea(.all)
+                                    SetupView().preferredColorScheme(.dark)
+                                }
+                            }
+                            .padding(.horizontal)
+                        }
+                        .padding(.top, 8)
+                        .padding(.horizontal)
+                        Text(" ")
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: 70) // Up to 300 points height
+                    .background(Color("darkblue").opacity(tbop()))
+                }
             }
+            
+            
+        }
+    }
+    private func saveCoordinate(_ coordinate: CLLocationCoordinate2D) {
+        let defaults = UserDefaults.standard
+        let coordinateDict: [String: Double] = ["latitude": coordinate.latitude, "longitude": coordinate.longitude]
+        defaults.set(coordinateDict, forKey: "savedCoordinate")
+    }
+    private func saveCoordinate2(_ coordinate: CLLocationCoordinate2D) {
+            let defaults = UserDefaults.standard
+            let coordinateDict: [String: Double] = ["latitude": coordinate.latitude, "longitude": coordinate.longitude]
+            defaults.set(coordinateDict, forKey: "savedCoordinate")
+        }
+    
+    private func getCoordinate(of address: String, completion: @escaping (CLLocationCoordinate2D?, Error?) -> Void) {
+        let geocoder = CLGeocoder()
+
+        geocoder.geocodeAddressString(address) { (placemarks, error) in
+            if let error = error {
+                completion(nil, error)  // Return error if something goes wrong
+                return
+            }
+            
+            if let placemark = placemarks?.first,
+               let location = placemark.location {
+                let coordinate = location.coordinate
+                completion(coordinate, nil)  // Return the coordinates as CLLocationCoordinate2D
+            } else {
+                // Handle case where no placemarks are found
+                completion(nil, NSError(domain: "GeocodingError", code: 1, userInfo: [NSLocalizedDescriptionKey: "No coordinates found"]))
+            }
+        }
+    }
+    
+    private func getCoordinateString(of address: String, completion: @escaping (String, Error?) -> Void) {
+        let geocoder = CLGeocoder()
+        
+        geocoder.geocodeAddressString(address) { (placemarks, error) in
+            if let error = error {
+                completion("", error)  // Return error if something goes wrong
+                return
+            }
+            
+            if let placemark = placemarks?.first,
+               let location = placemark.location {
+                let latitude = String(format: "%.5f", location.coordinate.latitude)
+                let longitude = String(format: "%.5f", location.coordinate.longitude)
+                let coordinateString = "\(latitude), \(longitude)"
+                completion(coordinateString, nil)  // Return the coordinates as a String
+            } else {
+                // Handle case where no placemarks are found
+                completion("error", NSError(domain: "GeocodingError", code: 1, userInfo: [NSLocalizedDescriptionKey: "No coordinates found"]))
+            }
+        }
+    }
+    
     func tbop() -> Double {
         if (isDay == 1) {
             return 0.60
@@ -625,18 +785,18 @@ struct ContentView: View {
             return 0.86
         }
     }
-        }
-    
-    
+}
+
+
 
 struct ContentView_Previews: PreviewProvider {
     static var previews: some View {
-        MainView(wvm: WeatherViewModel(), isDay: "day_sky")
+        ContentView()
     }
 }
 
 
-    
+
 // Define the function
 func convertToTimeFormat(from dateString: String) -> String? {
     // Create a DateFormatter for the input format
@@ -680,6 +840,6 @@ func convertTo12HourFormat(time24: String) -> String? {
     // Return nil if the conversion fails
     return nil
 }
-    
+
 
 
